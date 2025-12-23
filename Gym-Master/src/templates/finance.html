@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    /* Premium Finance Adjustments */
+    .finance-stat-card {
+        background: var(--glass-surface);
+        border: 1px solid var(--glass-border);
+        border-radius: 20px;
+        padding: 24px;
+        box-shadow: var(--card-shadow);
+        transition: transform 0.2s;
+    }
+    .finance-stat-card:hover { transform: translateY(-4px); background: var(--nav-hover); }
+    .finance-stat-label { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+    .finance-stat-number { font-size: 32px; font-weight: 700; letter-spacing: -0.5px; }
+
+    /* Theme-Aware Badges */
+    .finance-badge {
+        background: var(--nav-hover);
+        color: var(--text-muted);
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        border: 1px solid var(--glass-border);
+    }
+    .expense-badge {
+        background: rgba(255, 69, 58, 0.1);
+        color: var(--danger);
+        border: 1px solid rgba(255, 69, 58, 0.2);
+    }
+
+    .premium-btn {
+        background: var(--accent) !important;
+        border: none !important;
+        color: white !important;
+        border-radius: 12px;
+        font-weight: 600;
+        padding: 10px 24px;
+        transition: all 0.2s;
+    }
+    .premium-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+</style>
+
+<div class="page-header mb-4">
+    <div>
+        <h1 class="fw-bold" style="color: var(--text-main);">Financial Overview</h1>
+        <p class="text-muted">{{ now.strftime('%B %Y') }}</p>
+    </div>
+    <button class="premium-btn" data-bs-toggle="modal" data-bs-target="#expenseModal">
+        <i class="bi bi-plus-lg me-1"></i> Add Expense
+    </button>
+</div>
+
+<div class="row g-4 mb-5">
+    <div class="col-md-4">
+        <div class="finance-stat-card">
+            <div class="finance-stat-label">Income (This Month)</div>
+            <div class="finance-stat-number" style="color: var(--success);">{{ income | format_currency }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="finance-stat-card">
+            <div class="finance-stat-label">Expenses (This Month)</div>
+            <div class="finance-stat-number" style="color: var(--danger);">{{ expense | format_currency }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="finance-stat-card">
+            <div class="finance-stat-label">Net Profit</div>
+            <div class="finance-stat-number" style="color: {{ 'var(--success)' if profit >= 0 else 'var(--danger)' }};">{{ profit | format_currency }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header"><h3 class="m-0">Recent Income</h3></div>
+            <div class="card-body p-0" style="max-height:500px; overflow-y:auto;">
+                <table class="table mb-0">
+                    <thead><tr><th>Date</th><th>Member</th><th>Plan</th><th class="text-end">Amount</th></tr></thead>
+                    <tbody>
+                        {% for t in transactions %}
+                        <tr>
+                            <td class="text-muted small">{{ t.date }}</td>
+                            <td><strong style="color: var(--text-main);">{{ t.member_name }}</strong></td>
+                            <td><span class="finance-badge">{{ t.plan_name }}</span></td>
+                            <td class="text-end fw-bold" style="color: var(--success);">+{{ t.amount | format_currency }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center py-5 text-muted">No income records</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header"><h3 class="m-0">Expense Log</h3></div>
+            <div class="card-body p-0" style="max-height:500px; overflow-y:auto;">
+                <table class="table mb-0">
+                    <thead><tr><th>Category</th><th>Description</th><th class="text-end">Cost</th></tr></thead>
+                    <tbody>
+                        {% for e in expenses %}
+                        <tr>
+                            <td><span class="status-badge expense-badge">{{ e.category }}</span></td>
+                            <td class="text-muted small">{{ e.description or '-' }}</td>
+                            <td class="text-end fw-bold" style="color: var(--danger);">-{{ e.amount | format_currency }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="3" class="text-center py-5 text-muted">No expenses logged</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="expenseModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background: var(--glass-surface); border: 1px solid var(--glass-border); backdrop-filter: blur(16px);">
+            <div class="modal-header border-bottom-0">
+                <h5 class="modal-title fw-bold" style="color: var(--text-main)">Record Expense</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('finance.add_expense') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label text-muted small fw-bold">Description</label>
+                        <input type="text" name="description" class="form-control" required placeholder="e.g. AC Repair">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted small fw-bold">Amount (₹)</label>
+                        <input type="number" name="amount" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted small fw-bold">Category</label>
+                        <select name="category" class="form-select">
+                            <option value="Maintenance">Maintenance</option>
+                            <option value="Salary">Salary</option>
+                            <option value="Utilities">Utilities</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted small fw-bold">Date</label>
+                        <input type="date" name="date" class="form-control" value="{{ now.strftime('%Y-%m-%d') }}">
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary" style="background: var(--accent); border:none; color: var(--charcoal); font-weight:bold;">Save Expense</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

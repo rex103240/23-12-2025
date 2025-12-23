@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .member-profile-card { padding: 40px 30px; text-align: center; }
+    
+    .avatar-large {
+        width: 100px; height: 100px; border-radius: 30px;
+        background: linear-gradient(135deg, var(--accent), var(--indigo));
+        color: white; font-size: 40px; font-weight: 800;
+        display: flex; align-items: center; justify-content: center;
+        margin: 0 auto 20px auto; box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+    }
+
+    .info-strip {
+        background: var(--nav-hover);
+        border: 1px solid var(--glass-border);
+        border-radius: 16px; padding: 20px; text-align: left;
+    }
+
+    /* Premium Subscription Card */
+    .days-badge {
+        background: var(--nav-hover);
+        border: 1px solid var(--glass-border);
+        padding: 30px; border-radius: 24px;
+    }
+</style>
+
+<div class="page-header mb-4">
+    <div>
+        <a href="{{ url_for('members.list_members') }}" class="text-muted text-decoration-none small fw-bold">
+            <i class="bi bi-arrow-left me-1"></i> Back to Members
+        </a>
+        <h1 class="mt-2 fw-bold" style="color: var(--text-main);">{{ member.name }}</h1>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('members.download_card', id=member.id) }}" class="btn btn-secondary px-4 py-2" style="border-radius: 12px;">
+            <i class="bi bi-credit-card-2-front me-2"></i>Membership Card
+        </a>
+        <form action="{{ url_for('members.delete_member', id=member.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this member?');" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <button type="submit" class="btn btn-outline-danger" style="border-radius: 12px;">
+                <i class="bi bi-trash"></i>
+            </button>
+        </form>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-body member-profile-card">
+                <div class="avatar-large">{{ member.name[0] }}</div>
+                <h3 class="fw-bold mb-1">{{ member.name }}</h3>
+                <span class="status-badge {{ 'status-active' if member.status == 'Active' else 'status-inactive' }} mb-4">
+                    {{ member.status }}
+                </span>
+                
+                <div class="info-strip mt-3">
+                    <div class="mb-3 d-flex align-items-center"><i class="bi bi-telephone text-muted me-3"></i>{{ member.phone or 'N/A' }}</div>
+                    <div class="mb-3 d-flex align-items-center"><i class="bi bi-envelope text-muted me-3"></i>{{ member.email or 'N/A' }}</div>
+                    <div class="d-flex align-items-center"><i class="bi bi-geo-alt text-muted me-3"></i>{{ member.address or 'N/A' }}</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header"><h3 class="m-0">Subscription</h3></div>
+            <div class="card-body text-center">
+                {% if plan %}
+                    <h4 class="fw-bold mb-1">{{ plan.name }}</h4>
+                    <p class="text-muted small mb-4">Expires: {{ member.expiry_date | format_date }}</p>
+                    
+                    {% set days = member.days_remaining() %}
+                    <div class="days-badge">
+                        <h1 class="display-3 fw-bold mb-0" style="color: {{ 'var(--success)' if days >= 0 else 'var(--danger)' }};">
+                            {{ days if days >= 0 else 'EXPIRED' }}
+                        </h1>
+                        <div class="fw-bold small opacity-75 mt-2" style="color: {{ 'var(--success)' if days >= 0 else 'var(--danger)' }};">
+                            {{ 'DAYS REMAINING' if days >= 0 else days ~ ' DAYS AGO' }}
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="text-muted py-4">No active plan found.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3 class="m-0">Measurements</h3>
+                <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#measurementModal" style="background: var(--accent); border:none; color: var(--charcoal);">
+                    <i class="bi bi-plus-lg me-1"></i>Add Data
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <table class="table mb-0">
+                    <thead><tr><th>Date</th><th>Weight</th><th>Waist</th><th>Body Fat</th></tr></thead>
+                    <tbody>
+                        {% for m in measurements %}
+                        <tr>
+                            <td class="text-muted small">{{ m.date | format_date }}</td>
+                            <td class="fw-bold">{{ m.weight or '-' }} kg</td>
+                            <td>{{ m.waist or '-' }} cm</td>
+                            <td style="color: var(--accent);">{{ m.body_fat or '-' }}%</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h3 class="m-0">Transactions</h3></div>
+            <div class="card-body p-0">
+                <table class="table mb-0">
+                    <thead><tr><th>Date</th><th>Type</th><th class="text-end">Amount</th></tr></thead>
+                    <tbody>
+                        {% for t in transactions %}
+                        <tr>
+                            <td class="text-muted small">{{ t.date | format_datetime }}</td>
+                            <td><span class="badge" style="background: var(--nav-hover); color: var(--text-main);">{{ t.transaction_type }}</span></td>
+                            <td class="text-end fw-bold" style="color: var(--success);">{{ t.amount | format_currency }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="measurementModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background: var(--glass-surface); border: 1px solid var(--glass-border); backdrop-filter: blur(16px);">
+            <div class="modal-header border-bottom-0">
+                <h5 class="modal-title fw-bold" style="color: var(--text-main)">Log Measurement</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('members.add_measurement', id=member.id) }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small fw-bold">Weight (kg)</label>
+                            <input type="number" step="0.1" name="weight" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small fw-bold">Body Fat (%)</label>
+                            <input type="number" step="0.1" name="body_fat" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small fw-bold">Waist (cm)</label>
+                            <input type="number" step="0.1" name="waist" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small fw-bold">Chest (cm)</label>
+                            <input type="number" step="0.1" name="chest" class="form-control">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary" style="background: var(--accent); border:none; color: var(--charcoal); font-weight:bold;">Save Data</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container fade-in">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold text-white">Analytics & Reports</h2>
+        <div class="btn-group">
+            <button class="btn btn-outline-light active">Month</button>
+            <button class="btn btn-outline-light">Year</button>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-8">
+            <div class="card p-4 h-100">
+                <h5 class="mb-4 text-white">Revenue Growth</h5>
+                <div class="chart-container" style="position: relative; height:300px;">
+                    <canvas id="revenueChart"></canvas> 
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card p-4 h-100">
+                <h5 class="mb-4 text-white">Plan Distribution</h5>
+                <div class="chart-container" style="position: relative; height:300px;">
+                    <canvas id="planChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-3">
+            <div class="card p-3 text-center">
+                <div class="text-white-50 small text-uppercase">New Joinees</div>
+                <div class="fs-2 fw-bold text-white">{{ new_members_count }}</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-3 text-center">
+                <div class="text-white-50 small text-uppercase">Renewals</div>
+                <div class="fs-2 fw-bold text-success">{{ renewals_count }}</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-3 text-center">
+                <div class="text-white-50 small text-uppercase">Dropouts</div>
+                <div class="fs-2 fw-bold text-danger">{{ dropouts_count }}</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-3 text-center">
+                <div class="text-white-50 small text-uppercase">Avg Attendance</div>
+                <div class="fs-2 fw-bold text-primary">{{ avg_attendance }}%</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Simple mock setup so the page doesn't error out
+    // We can connect real data in the Python phase
+    const ctxRev = document.getElementById('revenueChart');
+    if(ctxRev) {
+        new Chart(ctxRev, {
+            type: 'line',
+            data: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                datasets: [{
+                    label: 'Revenue',
+                    data: [12000, 19000, 15000, 25000, 22000, 30000],
+                    borderColor: '#007AFF',
+                    tension: 0.4
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+    }
+</script>
+{% endblock %}

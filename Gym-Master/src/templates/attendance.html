@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container fade-in">
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card p-4 h-100">
+                <h4 class="fw-bold text-white mb-4"><i class="bi bi-qr-code me-2"></i>Manual Check-in</h4>
+                <form action="{{ url_for('main.checkin_manual') }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                    
+                    <div class="mb-3">
+                        <label class="form-label text-white-50">Member ID / Phone</label>
+                        <input type="text" name="identifier" class="form-control form-control-lg" placeholder="Enter ID..." required autofocus>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100 py-2 fw-bold">
+                        Check In Now
+                    </button>
+                </form>
+                
+                <div class="mt-4 pt-4 border-top border-secondary">
+                    <h6 class="text-white-50 mb-3">Quick Actions</h6>
+                    <a href="{{ url_for('main.kiosk_mode') }}" target="_blank" class="btn btn-outline-light w-100 mb-2">
+                        <i class="bi bi-tablet me-2"></i>Launch Kiosk Mode
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card p-0 h-100 overflow-hidden">
+                <div class="p-3 border-bottom border-secondary bg-white bg-opacity-5">
+                    <h5 class="mb-0 text-white">Today's Activity</h5>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="text-white-50 small">
+                            <tr>
+                                <th class="ps-4">Time</th>
+                                <th>Member</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in logs %}
+                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                                <td class="ps-4 text-white-50 font-monospace">{{ log.timestamp.strftime('%H:%M') }}</td>
+                                <td>
+                                    <div class="fw-bold text-white">{{ log.member_name }}</div>
+                                    <div class="small text-white-50">{{ log.plan_name }}</div>
+                                </td>
+                                <td><span class="badge bg-success bg-opacity-25 text-success">Checked In</span></td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3" class="text-center py-5 text-white-50">No check-ins yet today.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

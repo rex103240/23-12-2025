@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header mb-4">
+    <h1 class="fw-bold" style="color: var(--text-main);">Settings</h1>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3 class="m-0">Database Backups</h3>
+                <form action="{{ url_for('settings.create_backup_route') }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                    <button type="submit" class="btn btn-sm btn-primary" style="background: var(--accent); border:none; color: var(--charcoal);">
+                        <i class="bi bi-cloud-download me-1"></i> Create Backup
+                    </button>
+                </form>
+            </div>
+            <div class="card-body p-0">
+                <table class="table mb-0">
+                    <thead><tr><th>Filename</th><th>Created</th><th>Action</th></tr></thead>
+                    <tbody>
+                        {% for b in backups %}
+                        <tr>
+                            <td><code style="color: var(--accent); background: var(--nav-hover); padding: 2px 6px; border-radius: 4px;">{{ b.filename }}</code></td>
+                            <td class="text-muted small">{{ b.created | format_datetime }}</td>
+                            <td>
+                                <a href="{{ url_for('settings.download_backup', filename=b.filename) }}" class="btn btn-sm btn-secondary">
+                                    <i class="bi bi-download"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="card mb-4" style="border: 1px solid var(--warning) !important;">
+            <div class="card-header" style="background: rgba(255, 214, 10, 0.05); border-bottom: 1px solid var(--warning);">
+                <h3 class="m-0" style="color: var(--warning);"><i class="bi bi-exclamation-triangle-fill me-2"></i>Restore Database</h3>
+            </div>
+            <div class="card-body">
+                <p class="small text-danger fw-bold mb-3">WARNING: This operation will OVERWRITE your current database. Proceed with caution.</p>
+                <form method="POST" action="{{ url_for('settings.restore_backup_route') }}" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    
+                 <input type="file" name="backup_file" class="form-control mb-3" accept=".json" required>
+                 <button type="submit" class="btn btn-danger w-100 py-2 fw-bold">Restore & Overwrite Data</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h3>Security</h3></div>
+            <div class="card-body">
+                <form action="{{ url_for('settings.change_password') }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                    <div class="mb-3">
+                        <label class="form-label text-muted small fw-bold">Current Password</label>
+                        <input type="password" name="current_password" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-muted small fw-bold">New Password</label>
+                        <input type="password" name="new_password" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 fw-bold" style="background: var(--accent); border:none; color: var(--charcoal);">Update Password</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        {% if current_user.role == 'admin' %}
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3 class="m-0">User Management</h3>
+                <button class="btn btn-sm btn-secondary" data-bs-toggle="modal" data-bs-target="#userModal">
+                    <i class="bi bi-person-plus me-1"></i> Add User
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <table class="table mb-0">
+                    <thead><tr><th>Username</th><th>Role</th><th>Action</th></tr></thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="avatar" style="width: 32px; height: 32px; font-size: 12px; background: var(--indigo);">{{ u.username[0] }}</div>
+                                    <strong style="color: var(--text-main);">{{ u.username }}</strong>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge" style="background: var(--nav-hover); color: {{ 'var(--accent)' if u.role == 'admin' else 'var(--text-muted)' }}; border: 1px solid var(--glass-border);">
+                                    {{ u.role | upper }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if u.id != current_user.id %}
+                                <form action="{{ url_for('settings.delete_user', id=u.id) }}" method="POST" style="display:inline;">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                    <button type="submit" class="btn btn-sm text-danger border-0"><i class="bi bi-trash"></i></button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
